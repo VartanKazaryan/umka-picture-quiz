@@ -33,7 +33,13 @@ input:focus{outline:4px solid var(--sun)}
 .or{font-size:16px;opacity:.9;margin:4px 0 0}
 #s-edit .crop{position:relative;width:min(78vw,300px);height:min(78vw,300px);border-radius:50%;overflow:hidden;background:#000;box-shadow:0 0 0 6px #fff;touch-action:none;margin:10px 0}
 #s-edit canvas{width:100%;height:100%;display:block}
-#zoom{width:min(78vw,300px);margin:14px 0 4px}
+#zoom{width:min(78vw,300px);margin:10px 0 2px}
+#s-edit h1{font-size:28px;margin-bottom:4px}
+#s-edit .crop{width:min(64vw,260px);height:min(64vw,260px)}
+.styles{display:flex;gap:10px;margin:8px 0 6px}
+.styles button{border:0;background:rgba(255,255,255,.2);border-radius:16px;padding:6px;color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.styles button img{width:64px;height:64px;border-radius:50%;display:block;margin:0 auto 2px;background:#fff}
+.styles button.sel{background:#fff;color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.2)}
 .row2{display:flex;gap:12px;align-items:center}
 .ghost{background:rgba(255,255,255,.25);color:#fff;box-shadow:none}
 .wait-face{width:140px;height:140px}
@@ -86,6 +92,7 @@ input:focus{outline:4px solid var(--sun)}
   <div class="crop" id="crop"><canvas id="cv" width="300" height="300"></canvas></div>
   <input type="range" id="zoom" min="1" max="4" step="0.01" value="1.6">
   <p class="or">Тяни пальцем, ползунок = ближе / дальше</p>
+  <div class="styles" id="styles"><button type="button" data-s="0"><img><span>Как фото</span></button><button type="button" data-s="1" class="sel"><img><span>Мульт-лайт</span></button><button type="button" data-s="2"><img><span>Мультик</span></button></div>
   <div class="row2"><button class="btn ghost" id="editNo" type="button">✕</button><button class="btn" id="editOk" type="button">Готово ✨</button></div>
 </section>
 
@@ -133,13 +140,18 @@ drawAvs();
 if(!code){$('joinMsg').textContent='Нет кода игры. Отсканируй QR-код на экране телевизора.';$('joinBtn').disabled=true}
 
 // ---------- photo -> cartoon face (all on this phone) ----------
-var photo=null,ox=0,oy=0,zm=1.6,base=1;
+var photo=null,ox=0,oy=0,zm=1.6,base=1,style=1,prevT=null;
+var STYLES=[{passes:1,sc:18,band:0,sat:1.15,k:4.5,ink:.55,lift:6},{passes:2,sc:22,band:.25,sat:1.25,k:3.6,ink:.45,lift:8},{}];
+function previews(){clearTimeout(prevT);prevT=setTimeout(function(){if(!photo)return;var bs=$('styles').children;
+  for(var i=0;i<bs.length;i++)bs[i].firstChild.src=cartoon($('cv'),STYLES[i])},200)}
+$('styles').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;style=+b.getAttribute('data-s');
+  var bs=this.children;for(var i=0;i<bs.length;i++)bs[i].className=i===style?'sel':'';buzz(15)});
 $('photoBtn').addEventListener('click',function(){$('file').value='';$('file').click()});
 $('file').addEventListener('change',function(){
   var f=this.files&&this.files[0];if(!f)return;
   var url=URL.createObjectURL(f),im=new Image();
   im.onload=function(){photo=im;base=300/Math.min(im.width,im.height);zm=1.6;$('zoom').value=zm;
-    ox=0;oy=im.height>im.width?-0.12*im.height*base*zm:0;drawCrop();show('s-edit')};
+    ox=0;oy=im.height>im.width?-0.12*im.height*base*zm:0;drawCrop();show('s-edit');previews()};
   im.onerror=function(){$('joinMsg').textContent='Не получилось открыть фото 😔'};
   im.src=url;
 });
@@ -149,13 +161,13 @@ function drawCrop(){var c=$('cv').getContext('2d'),s=base*zm,w=photo.width*s,h=p
   function pt(e){var t=e.touches?e.touches[0]:e;return {x:t.clientX,y:t.clientY}}
   function down(e){if(!photo)return;k=300/cr.offsetWidth;drag=pt(e);e.preventDefault()}
   function move(e){if(!drag)return;var p=pt(e);ox+=(p.x-drag.x)*k;oy+=(p.y-drag.y)*k;drag=p;drawCrop();e.preventDefault()}
-  function up(){drag=null}
+  function up(){if(drag)previews();drag=null}
   cr.addEventListener('touchstart',down,{passive:false});cr.addEventListener('touchmove',move,{passive:false});cr.addEventListener('touchend',up);
   cr.addEventListener('mousedown',down);window.addEventListener('mousemove',move);window.addEventListener('mouseup',up);
 })();
-$('zoom').addEventListener('input',function(){var nz=+this.value;ox*=nz/zm;oy*=nz/zm;zm=nz;drawCrop()});
+$('zoom').addEventListener('input',function(){var nz=+this.value;ox*=nz/zm;oy*=nz/zm;zm=nz;drawCrop();previews()});
 $('editNo').addEventListener('click',function(){photo=null;show('s-join')});
-$('editOk').addEventListener('click',function(){face=cartoon($('cv'));photo=null;drawAvs();show('s-join');tone(784,.12);tone(1046,.2,.1);buzz(30)});
+$('editOk').addEventListener('click',function(){face=cartoon($('cv'),STYLES[style]);photo=null;drawAvs();show('s-join');tone(784,.12);tone(1046,.2,.1);buzz(30)});
 function cartoon(src,opt){
   opt=opt||{};var N=180,c=document.createElement('canvas');c.width=c.height=N;var x=c.getContext('2d');x.drawImage(src,0,0,N,N);
   var d=x.getImageData(0,0,N,N),p=d.data,i,j,n=N*N,y,xx,q;
@@ -164,14 +176,14 @@ function cartoon(src,opt){
     for(var dy=-2;dy<=2;dy++){var yy=y+dy;if(yy<0||yy>=N)continue;for(var dx=-2;dx<=2;dx++){var x2=xx+dx;if(x2<0||x2>=N)continue;q=(yy*N+x2)*4;
       var dr=a[q]-a[c0],dg=a[q+1]-a[c0+1],db=a[q+2]-a[c0+2],w=Math.exp((dr*dr+dg*dg+db*db)*k-(dx*dx+dy*dy)*.1);R+=a[q]*w;G+=a[q+1]*w;B+=a[q+2]*w;W+=w}}
     o[c0]=R/W;o[c0+1]=G/W;o[c0+2]=B/W}return o}
-  var sc=opt.sc||28,sm=bil(bil(bil(p,sc),sc),sc);
+  var sc=opt.sc||28,sm=bil(p,sc);for(var ps=1;ps<(opt.passes||3);ps++)sm=bil(sm,sc);
   // 2) outlines from the smoothed picture, threshold adapts to the photo
   var g=new Float32Array(n),e=new Float32Array(n),sum=0;for(i=0;i<n;i++)g[i]=.3*sm[i*4]+.59*sm[i*4+1]+.11*sm[i*4+2];
   for(y=1;y<N-1;y++)for(xx=1;xx<N-1;xx++){i=y*N+xx;var gx=g[i-N+1]+2*g[i+1]+g[i+N+1]-g[i-N-1]-2*g[i-1]-g[i+N-1],gy=g[i+N-1]+2*g[i+N]+g[i+N+1]-g[i-N-1]-2*g[i-N]-g[i-N+1];e[i]=Math.sqrt(gx*gx+gy*gy);sum+=e[i]}
   var T=(sum/n)*(opt.k||2.9),lv=opt.lv||5,sat=opt.sat||1.45;
   for(i=0;i<n;i++){q=i*4;
     // 3) juicier colours, light flattened into soft bands like a cartoon
-    var r=sm[q],gg=sm[q+1],b=sm[q+2],l=(r+gg+b)/3,L=.3*r+.59*gg+.11*b+1,Lq=(Math.round(L/255*lv)/lv*255+L)/2+10,f=Lq/L,ink=e[i]>T?Math.max(.3,1-(e[i]-T)/T):1;
+    var r=sm[q],gg=sm[q+1],b=sm[q+2],l=(r+gg+b)/3,L=.3*r+.59*gg+.11*b+1,bd=opt.band==null?.5:opt.band,Lq=(Math.round(L/255*lv)/lv*255)*bd+L*(1-bd)+(opt.lift==null?10:opt.lift),f=Lq/L,ink=e[i]>T?Math.max(opt.ink||.3,1-(e[i]-T)/T):1;
     var ch=[l+(r-l)*sat,l+(gg-l)*sat,l+(b-l)*sat];
     for(j=0;j<3;j++){var v=ch[j]*f*ink;p[q+j]=v<0?0:v>255?255:v}
   }
