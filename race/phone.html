@@ -39,6 +39,9 @@ input:focus{outline:4px solid var(--sun)}
 .styles{display:flex;gap:10px;margin:8px 0 6px}
 .styles button{border:0;background:rgba(255,255,255,.2);border-radius:16px;padding:6px;color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
 .styles button img{width:64px;height:64px;border-radius:50%;display:block;margin:0 auto 2px;background:#fff}
+.aibox{display:none;background:rgba(0,0,0,.25);border-radius:16px;padding:8px 12px;max-width:340px;margin:4px 0}
+.aibox.on{display:block}.aibox p{font-size:15px;margin:0 0 6px}
+#aiBtn.busy img{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .styles button.sel{background:#fff;color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.2)}
 .row2{display:flex;gap:12px;align-items:center}
 .ghost{background:rgba(255,255,255,.25);color:#fff;box-shadow:none}
@@ -89,10 +92,13 @@ input:focus{outline:4px solid var(--sun)}
 
 <section class="scr" id="s-edit">
   <h1>Подвинь лицо в кружок</h1>
-  <div class="crop" id="crop"><canvas id="cv" width="300" height="300"></canvas></div>
+  <div class="crop" id="crop"><canvas id="cv" width="300" height="300"></canvas><img id="aiOver" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div>
   <input type="range" id="zoom" min="1" max="4" step="0.01" value="1.6">
   <p class="or">Тяни пальцем, ползунок = ближе / дальше</p>
-  <div class="styles" id="styles"><button type="button" data-s="0"><img><span>Как фото</span></button><button type="button" data-s="1" class="sel"><img><span>Мульт-лайт</span></button><button type="button" data-s="2"><img><span>Мультик</span></button></div>
+  <div class="styles" id="styles"><button type="button" data-s="0"><img><span>Как фото</span></button><button type="button" data-s="1" class="sel"><img><span>Мульт-лайт</span></button><button type="button" data-s="2"><img><span>Мультик</span></button><button type="button" data-s="3" id="aiBtn" style="display:none"><img src="img/star.png" style="padding:10px"><span id="aiLbl">ИИ-мульт</span></button></div>
+  <div class="aibox" id="aiBox"><p>✨ ИИ нарисует героя по фото. Фото уйдёт в Google только для рисования, мы его не храним. Нужно разрешение родителя.</p>
+    <button class="btn" id="aiGo" type="button" style="font-size:20px;padding:8px 24px">Разрешаю, рисуй!</button></div>
+  <p class="or" id="aiMsg"></p>
   <div class="row2"><button class="btn ghost" id="editNo" type="button">✕</button><button class="btn" id="editOk" type="button">Готово ✨</button></div>
 </section>
 
@@ -118,6 +124,7 @@ input:focus{outline:4px solid var(--sun)}
 </section>
 
 <script src="../lib/peerjs.min.js"></script>
+<script src="ai.js"></script>
 <script>
 (function(){
 var AVS=['bear','cat','dog','fox','frog','panda','tiger','rabbit'];
@@ -141,17 +148,38 @@ if(!code){$('joinMsg').textContent='Нет кода игры. Отсканиру
 
 // ---------- photo -> cartoon face (all on this phone) ----------
 var photo=null,ox=0,oy=0,zm=1.6,base=1,style=1,prevT=null;
+var aiFace=null,aiBusy=false;
+if(window.UMKA_AI_URL)$('aiBtn').style.display='';
+function aiReset(){aiFace=null;$('aiOver').style.display='none';$('aiBtn').firstChild.src='img/star.png';$('aiBtn').firstChild.style.padding='10px';$('aiMsg').textContent='';if(style===3)pick(1)}
+function pick(n){style=n;var bs=$('styles').children;for(var i=0;i<bs.length;i++)bs[i].className=i===style?'sel':'';$('aiOver').style.display=(n===3&&aiFace)?'block':'none'}
+function aiDraw(){
+  if(aiBusy||!photo)return;aiBusy=true;$('aiBox').className='aibox';$('aiBtn').className='busy';$('aiLbl').textContent='Рисую…';$('aiMsg').textContent='ИИ рисует, это 10–20 секунд ✨';
+  var c=document.createElement('canvas');c.width=c.height=512;var x=c.getContext('2d'),s=base*zm*512/300,w=photo.width*s,h=photo.height*s;
+  x.fillStyle='#fff';x.fillRect(0,0,512,512);x.drawImage(photo,256-w/2+ox*512/300,256-h/2+oy*512/300,w,h);
+  var img64=c.toDataURL('image/jpeg',.85).split(',')[1];
+  function done(msg){aiBusy=false;$('aiBtn').className=style===3?'sel':'';$('aiLbl').textContent='ИИ-мульт';$('aiMsg').textContent=msg||''}
+  fetch(window.UMKA_AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:img64})})
+    .then(function(r){return r.json()})
+    .then(function(j){
+      if(!j.image){done(j.error==='too_many'?'Слишком много попыток, попробуй позже.':'ИИ не смог нарисовать 😔 Выбери другой стиль.');return}
+      var im=new Image();im.onload=function(){var k=document.createElement('canvas');k.width=k.height=256;k.getContext('2d').drawImage(im,0,0,256,256);
+        aiFace=k.toDataURL('image/jpeg',.88);$('aiBtn').firstChild.src=aiFace;$('aiBtn').firstChild.style.padding='0';$('aiOver').src=aiFace;done('Готово! Нравится? Жми «Готово ✨»');pick(3);tone(784,.12);tone(1046,.2,.1);buzz(40)};
+      im.onerror=function(){done('ИИ не смог нарисовать 😔')};im.src='data:'+(j.mime||'image/png')+';base64,'+j.image})
+    .catch(function(){done('Нет связи с ИИ 😔 Выбери другой стиль.')});
+}
+$('aiGo').addEventListener('click',aiDraw);
 var STYLES=[{passes:1,sc:18,band:0,sat:1.15,k:4.5,ink:.55,lift:6},{passes:2,sc:22,band:.25,sat:1.25,k:3.6,ink:.45,lift:8},{}];
 function previews(){clearTimeout(prevT);prevT=setTimeout(function(){if(!photo)return;var bs=$('styles').children;
-  for(var i=0;i<bs.length;i++)bs[i].firstChild.src=cartoon($('cv'),STYLES[i])},200)}
-$('styles').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;style=+b.getAttribute('data-s');
-  var bs=this.children;for(var i=0;i<bs.length;i++)bs[i].className=i===style?'sel':'';buzz(15)});
+  for(var i=0;i<3;i++)bs[i].firstChild.src=cartoon($('cv'),STYLES[i])},200)}
+$('styles').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var n=+b.getAttribute('data-s');buzz(15);
+  if(n===3&&!aiFace){$('aiBox').className='aibox on';return}
+  $('aiBox').className='aibox';pick(n)});
 $('photoBtn').addEventListener('click',function(){$('file').value='';$('file').click()});
 $('file').addEventListener('change',function(){
   var f=this.files&&this.files[0];if(!f)return;
   var url=URL.createObjectURL(f),im=new Image();
   im.onload=function(){photo=im;base=300/Math.min(im.width,im.height);zm=1.6;$('zoom').value=zm;
-    ox=0;oy=im.height>im.width?-0.12*im.height*base*zm:0;drawCrop();show('s-edit');previews()};
+    ox=0;oy=im.height>im.width?-0.12*im.height*base*zm:0;aiReset();$('aiBox').className='aibox';drawCrop();show('s-edit');previews()};
   im.onerror=function(){$('joinMsg').textContent='Не получилось открыть фото 😔'};
   im.src=url;
 });
@@ -161,13 +189,13 @@ function drawCrop(){var c=$('cv').getContext('2d'),s=base*zm,w=photo.width*s,h=p
   function pt(e){var t=e.touches?e.touches[0]:e;return {x:t.clientX,y:t.clientY}}
   function down(e){if(!photo)return;k=300/cr.offsetWidth;drag=pt(e);e.preventDefault()}
   function move(e){if(!drag)return;var p=pt(e);ox+=(p.x-drag.x)*k;oy+=(p.y-drag.y)*k;drag=p;drawCrop();e.preventDefault()}
-  function up(){if(drag)previews();drag=null}
+  function up(){if(drag){previews();aiReset()}drag=null}
   cr.addEventListener('touchstart',down,{passive:false});cr.addEventListener('touchmove',move,{passive:false});cr.addEventListener('touchend',up);
   cr.addEventListener('mousedown',down);window.addEventListener('mousemove',move);window.addEventListener('mouseup',up);
 })();
-$('zoom').addEventListener('input',function(){var nz=+this.value;ox*=nz/zm;oy*=nz/zm;zm=nz;drawCrop();previews()});
+$('zoom').addEventListener('input',function(){var nz=+this.value;ox*=nz/zm;oy*=nz/zm;zm=nz;drawCrop();previews();aiReset()});
 $('editNo').addEventListener('click',function(){photo=null;show('s-join')});
-$('editOk').addEventListener('click',function(){face=cartoon($('cv'),STYLES[style]);photo=null;drawAvs();show('s-join');tone(784,.12);tone(1046,.2,.1);buzz(30)});
+$('editOk').addEventListener('click',function(){face=style===3&&aiFace?aiFace:cartoon($('cv'),STYLES[style===3?1:style]);photo=null;drawAvs();show('s-join');tone(784,.12);tone(1046,.2,.1);buzz(30)});
 function cartoon(src,opt){
   opt=opt||{};var N=180,c=document.createElement('canvas');c.width=c.height=N;var x=c.getContext('2d');x.drawImage(src,0,0,N,N);
   var d=x.getImageData(0,0,N,N),p=d.data,i,j,n=N*N,y,xx,q;
