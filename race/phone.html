@@ -22,9 +22,21 @@ h1{font-size:34px;line-height:1.05;margin:0 0 12px}
 p{margin:6px 0;font-size:20px}
 input{font:inherit;font-size:24px;font-weight:800;text-align:center;width:100%;max-width:320px;border:0;border-radius:18px;padding:12px;color:var(--ink)}
 input:focus{outline:4px solid var(--sun)}
-.avs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0;width:100%;max-width:340px}
-.avs button{font-size:40px;border:0;border-radius:18px;background:rgba(255,255,255,.25);padding:8px 0;cursor:pointer}
+.avs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 4px;width:100%;max-width:340px}
+.avs button{border:0;border-radius:18px;background:rgba(255,255,255,.25);padding:6px;cursor:pointer;aspect-ratio:1}
+.avs button img{width:100%;height:100%;display:block}
 .avs button.sel{background:#fff;transform:scale(1.08);box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.me-pre{display:flex;align-items:center;gap:14px;margin:10px 0 4px}
+.face{width:96px;height:96px;border-radius:50%;overflow:hidden;background:#fff;box-shadow:0 0 0 4px #fff,0 0 0 8px var(--sun);flex:none}
+.face img{width:100%;height:100%;object-fit:cover;display:block}
+.photo{font:inherit;font-weight:800;font-size:20px;border:0;border-radius:30px;padding:10px 18px;background:#fff;color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.2);cursor:pointer;text-shadow:none}
+.or{font-size:16px;opacity:.9;margin:4px 0 0}
+#s-edit .crop{position:relative;width:min(78vw,300px);height:min(78vw,300px);border-radius:50%;overflow:hidden;background:#000;box-shadow:0 0 0 6px #fff;touch-action:none;margin:10px 0}
+#s-edit canvas{width:100%;height:100%;display:block}
+#zoom{width:min(78vw,300px);margin:14px 0 4px}
+.row2{display:flex;gap:12px;align-items:center}
+.ghost{background:rgba(255,255,255,.25);color:#fff;box-shadow:none}
+.wait-face{width:140px;height:140px}
 .btn{font:inherit;font-weight:800;font-size:26px;border:0;border-radius:40px;padding:12px 40px;background:var(--sun);color:var(--ink);box-shadow:0 6px 0 #c99400;cursor:pointer;margin-top:10px;text-shadow:none}
 .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c99400}
 .btn:disabled{opacity:.5}
@@ -55,19 +67,30 @@ input:focus{outline:4px solid var(--sun)}
 </style>
 </head>
 <body>
-<div class="bar"><span id="meAv">🎮</span><span class="me" id="meName">UMKA</span><span class="sc" id="meSteps">🏁 0</span></div>
+<div class="bar"><span class="face" style="width:34px;height:34px;box-shadow:0 0 0 2px #fff"><img id="meAv"></span><span class="me" id="meName">UMKA</span><span class="sc" id="meSteps">🏁 0</span></div>
 
 <section class="scr on" id="s-join">
   <h1>Как тебя зовут?</h1>
   <input id="name" maxlength="12" placeholder="Имя" autocomplete="off">
-  <p>Выбери героя:</p>
+  <div class="me-pre"><div class="face" id="facePre"><img id="facePreImg"></div>
+    <div><button class="photo" id="photoBtn" type="button">📸 Сделать фото</button><p class="or">и стань героем игры!</p></div></div>
+  <input type="file" id="file" accept="image/*" capture="user" style="display:none">
+  <p class="or">…или выбери зверька:</p>
   <div class="avs" id="avs"></div>
   <button class="btn" id="joinBtn">Играть! 🚀</button>
   <p id="joinMsg" style="font-size:16px;opacity:.9"></p>
 </section>
 
+<section class="scr" id="s-edit">
+  <h1>Подвинь лицо в кружок</h1>
+  <div class="crop" id="crop"><canvas id="cv" width="300" height="300"></canvas></div>
+  <input type="range" id="zoom" min="1" max="4" step="0.01" value="1.6">
+  <p class="or">Тяни пальцем, ползунок = ближе / дальше</p>
+  <div class="row2"><button class="btn ghost" id="editNo" type="button">✕</button><button class="btn" id="editOk" type="button">Готово ✨</button></div>
+</section>
+
 <section class="scr" id="s-wait">
-  <div class="big wob" id="waitAv">🐻</div>
+  <div class="face wait-face wob"><img id="waitAv"></div>
   <h1 id="waitTitle">Ты в игре!</h1>
   <p id="waitText">Ждём друзей…</p>
   <button class="btn" id="startBtn" style="display:none">▶ Старт!</button>
@@ -77,7 +100,7 @@ input:focus{outline:4px solid var(--sun)}
   <div class="path" id="path"></div>
   <div class="ask">Что на картинке на твоей дорожке? 👀📺</div>
   <div class="grid" id="grid"></div>
-  <div class="flash" id="flash"><div class="big">✅</div><div class="w" id="flashW"></div><p>Прыжок! 🦘</p></div>
+  <div class="flash" id="flash"><img id="flashImg" style="width:46vw;max-width:220px;animation:pop .5s cubic-bezier(.3,1.6,.5,1)"><div class="w" id="flashW"></div><p>Прыжок! 🦘</p></div>
 </section>
 
 <section class="scr" id="s-final">
@@ -90,22 +113,72 @@ input:focus{outline:4px solid var(--sun)}
 <script src="../lib/peerjs.min.js"></script>
 <script>
 (function(){
-var AVS=['🐻','🐱','🐶','🦊','🐸','🐼','🐯','🐰'];
+var AVS=['bear','cat','dog','fox','frog','panda','tiger','rabbit'];
 var $=function(id){return document.getElementById(id)};
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 var code=(location.search.match(/[?&]c=([A-Za-z]{4})/)||[])[1];
 code=code?code.toUpperCase():'';
 var pid=store('umka_pid');if(!pid){pid=Math.random().toString(36).slice(2)+Date.now().toString(36);store('umka_pid',pid)}
-var av=store('umka_av')||AVS[Math.floor(Math.random()*AVS.length)];
+var av=store('umka_animal');if(AVS.indexOf(av)<0)av=AVS[Math.floor(Math.random()*AVS.length)];
+var face=null; // cartoon face made from the photo; stays in this phone's memory only
 $('name').value=store('umka_name')||'';
 var peer=null,conn=null,joined=false,qn=0,lockT=null,locked=false,steps=8;
 
-function show(id){['s-join','s-wait','play','s-final'].forEach(function(s){$(s).classList.toggle('on',s===id)})}
-function drawAvs(){$('avs').innerHTML=AVS.map(function(a){return '<button type="button" class="'+(a===av?'sel':'')+'">'+a+'</button>'}).join('')}
-$('avs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;av=b.textContent;drawAvs();buzz(15)});
+function show(id){['s-join','s-edit','s-wait','play','s-final'].forEach(function(s){$(s).classList.toggle('on',s===id)})}
+function myPic(){return face||('img/av-'+av+'.png')}
+function drawAvs(){$('avs').innerHTML=AVS.map(function(a){return '<button type="button" data-a="'+a+'" class="'+(!face&&a===av?'sel':'')+'"><img src="img/av-'+a+'.png"></button>'}).join('');
+  $('facePreImg').src=myPic();$('meAv').src=myPic();$('waitAv').src=myPic()}
+$('avs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;av=b.getAttribute('data-a');face=null;drawAvs();buzz(15)});
 drawAvs();
 if(!code){$('joinMsg').textContent='Нет кода игры. Отсканируй QR-код на экране телевизора.';$('joinBtn').disabled=true}
 
+// ---------- photo -> cartoon face (all on this phone) ----------
+var photo=null,ox=0,oy=0,zm=1.6,base=1;
+$('photoBtn').addEventListener('click',function(){$('file').value='';$('file').click()});
+$('file').addEventListener('change',function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  var url=URL.createObjectURL(f),im=new Image();
+  im.onload=function(){photo=im;base=300/Math.min(im.width,im.height);zm=1.6;$('zoom').value=zm;
+    ox=0;oy=im.height>im.width?-0.12*im.height*base*zm:0;drawCrop();show('s-edit')};
+  im.onerror=function(){$('joinMsg').textContent='Не получилось открыть фото 😔'};
+  im.src=url;
+});
+function drawCrop(){var c=$('cv').getContext('2d'),s=base*zm,w=photo.width*s,h=photo.height*s;
+  c.fillStyle='#000';c.fillRect(0,0,300,300);c.drawImage(photo,150-w/2+ox,150-h/2+oy,w,h)}
+(function(){var cr=$('crop'),drag=null,k=300/cr.offsetWidth;
+  function pt(e){var t=e.touches?e.touches[0]:e;return {x:t.clientX,y:t.clientY}}
+  function down(e){if(!photo)return;k=300/cr.offsetWidth;drag=pt(e);e.preventDefault()}
+  function move(e){if(!drag)return;var p=pt(e);ox+=(p.x-drag.x)*k;oy+=(p.y-drag.y)*k;drag=p;drawCrop();e.preventDefault()}
+  function up(){drag=null}
+  cr.addEventListener('touchstart',down,{passive:false});cr.addEventListener('touchmove',move,{passive:false});cr.addEventListener('touchend',up);
+  cr.addEventListener('mousedown',down);window.addEventListener('mousemove',move);window.addEventListener('mouseup',up);
+})();
+$('zoom').addEventListener('input',function(){var nz=+this.value;ox*=nz/zm;oy*=nz/zm;zm=nz;drawCrop()});
+$('editNo').addEventListener('click',function(){photo=null;show('s-join')});
+$('editOk').addEventListener('click',function(){face=cartoon($('cv'));photo=null;drawAvs();show('s-join');tone(784,.12);tone(1046,.2,.1);buzz(30)});
+function cartoon(src,opt){
+  opt=opt||{};var N=180,c=document.createElement('canvas');c.width=c.height=N;var x=c.getContext('2d');x.drawImage(src,0,0,N,N);
+  var d=x.getImageData(0,0,N,N),p=d.data,i,j,n=N*N,y,xx,q;
+  // 1) edge-keeping smoothing (bilateral): skin gets smooth, eyes and mouth stay sharp
+  function bil(a,sc){var o=new Float32Array(a.length),k=-1/(2*sc*sc);for(y=0;y<N;y++)for(xx=0;xx<N;xx++){var c0=(y*N+xx)*4,R=0,G=0,B=0,W=0;
+    for(var dy=-2;dy<=2;dy++){var yy=y+dy;if(yy<0||yy>=N)continue;for(var dx=-2;dx<=2;dx++){var x2=xx+dx;if(x2<0||x2>=N)continue;q=(yy*N+x2)*4;
+      var dr=a[q]-a[c0],dg=a[q+1]-a[c0+1],db=a[q+2]-a[c0+2],w=Math.exp((dr*dr+dg*dg+db*db)*k-(dx*dx+dy*dy)*.1);R+=a[q]*w;G+=a[q+1]*w;B+=a[q+2]*w;W+=w}}
+    o[c0]=R/W;o[c0+1]=G/W;o[c0+2]=B/W}return o}
+  var sc=opt.sc||28,sm=bil(bil(bil(p,sc),sc),sc);
+  // 2) outlines from the smoothed picture, threshold adapts to the photo
+  var g=new Float32Array(n),e=new Float32Array(n),sum=0;for(i=0;i<n;i++)g[i]=.3*sm[i*4]+.59*sm[i*4+1]+.11*sm[i*4+2];
+  for(y=1;y<N-1;y++)for(xx=1;xx<N-1;xx++){i=y*N+xx;var gx=g[i-N+1]+2*g[i+1]+g[i+N+1]-g[i-N-1]-2*g[i-1]-g[i+N-1],gy=g[i+N-1]+2*g[i+N]+g[i+N+1]-g[i-N-1]-2*g[i-N]-g[i-N+1];e[i]=Math.sqrt(gx*gx+gy*gy);sum+=e[i]}
+  var T=(sum/n)*(opt.k||2.9),lv=opt.lv||5,sat=opt.sat||1.45;
+  for(i=0;i<n;i++){q=i*4;
+    // 3) juicier colours, light flattened into soft bands like a cartoon
+    var r=sm[q],gg=sm[q+1],b=sm[q+2],l=(r+gg+b)/3,L=.3*r+.59*gg+.11*b+1,Lq=(Math.round(L/255*lv)/lv*255+L)/2+10,f=Lq/L,ink=e[i]>T?Math.max(.3,1-(e[i]-T)/T):1;
+    var ch=[l+(r-l)*sat,l+(gg-l)*sat,l+(b-l)*sat];
+    for(j=0;j<3;j++){var v=ch[j]*f*ink;p[q+j]=v<0?0:v>255?255:v}
+  }
+  x.putImageData(d,0,0);
+  return c.toDataURL('image/jpeg',.85);
+}
+window.__cartoon=cartoon;
 // sound + voice
 var ac=null;
 function tone(f,d,w,type){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
@@ -128,13 +201,13 @@ function connect(){
 }
 function dial(){
   conn=peer.connect('umka-race-'+code,{reliable:true});
-  conn.on('open',function(){sendM({t:'join',pid:pid,name:$('name').value.trim()||'Player',av:av})});
+  conn.on('open',function(){sendM({t:'join',pid:pid,name:$('name').value.trim()||'Player',animal:av,face:face})});
   conn.on('data',onMsg);
   conn.on('close',function(){if(joined){$('waitTitle').textContent='Связь потеряна…';$('waitText').textContent='Переподключаемся';show('s-wait');setTimeout(connect,1500)}});
 }
 $('joinBtn').addEventListener('click',function(){
   var n=$('name').value.trim();if(!n){$('name').focus();$('joinMsg').textContent='Напиши своё имя 🙂';return}
-  store('umka_name',n);store('umka_av',av);tone(660,.15);
+  store('umka_name',n);store('umka_animal',av);tone(660,.15);
   try{if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){} // unlock voice on iPhone
   $('joinBtn').disabled=true;connect();
 });
@@ -144,7 +217,7 @@ function onMsg(m){
   if(!m||typeof m!=='object')return;
   if(m.t==='full'){$('joinMsg').textContent=m.playing?'Гонка уже идёт. Подожди следующую!':'Уже 4 игрока. Мест нет 😔';$('joinBtn').disabled=false;try{conn.close()}catch(e){}return}
   if(m.t==='welcome'){joined=true;document.documentElement.style.setProperty('--me',m.color);
-    document.querySelector('.bar').style.background=m.color;$('meAv').textContent=m.av;$('meName').textContent=m.name;$('waitAv').textContent=m.av;
+    document.querySelector('.bar').style.background=m.color;$('meName').textContent=m.name;
     $('waitTitle').textContent='Ты в игре!';$('waitText').textContent=m.state==='lobby'?'Ждём друзей…':'Смотри на экран!';
     show('s-wait');tone(523,.12);tone(784,.2,.1);buzz(40)}
   if(m.t==='lobby'){$('meSteps').textContent='🏁 0';$('waitTitle').textContent='Ты в игре!';$('waitText').textContent=m.n>1?('Игроков: '+m.n+'. Можно стартовать!'):'Ждём друзей… (можно играть и одному)';$('startBtn').style.display='inline-block';show('s-wait')}
@@ -166,7 +239,7 @@ function question(m){
 $('grid').addEventListener('click',function(e){var b=e.target.closest('.a');if(!b||locked||b.className.indexOf(' x')>=0||$('flash').className!=='flash')return;
   sendM({t:'ans',n:qn,i:+b.getAttribute('data-i')});tone(500,.08);buzz(20);setLock(1500)});
 function good(m){
-  setLock(0);$('flashW').textContent=m.word;$('flash').className='flash on';drawPath(m.n,m.of);
+  setLock(0);$('flashW').textContent='✅ '+m.word;$('flashImg').src='img/'+String(m.word).replace(/ /g,'-')+'.png';$('flash').className='flash on';drawPath(m.n,m.of);
   tone(523,.12);tone(659,.12,.1);tone(784,.25,.2);buzz(60);setTimeout(function(){speak(m.word)},250);
 }
 function bad(m){
