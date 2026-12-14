@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#3ab4ff">
+<title>UMKA · Гонка слов</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--sun:#ffd23f;--pink:#ff4f8b;--ink:#13213d;--me:#1fb7ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:linear-gradient(180deg,#7fd3ff,#3ab4ff 60%,#4cb848 60.2%,#3c9a39);color:#fff;font-family:"Baloo 2","Trebuchet MS",Arial,sans-serif;font-size:18px;
+  display:flex;flex-direction:column;min-height:100%;user-select:none;-webkit-user-select:none;overflow:hidden;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 16px;font-weight:800;font-size:20px;background:rgba(0,0,0,.15)}
+.bar .me{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bar .sc{background:rgba(255,255,255,.25);border-radius:20px;padding:0 12px}
+.scr{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}
+.scr.on{display:flex}
+h1{font-size:34px;line-height:1.05;margin:0 0 12px}
+p{margin:6px 0;font-size:20px}
+input{font:inherit;font-size:24px;font-weight:800;text-align:center;width:100%;max-width:320px;border:0;border-radius:18px;padding:12px;color:var(--ink)}
+input:focus{outline:4px solid var(--sun)}
+.avs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0;width:100%;max-width:340px}
+.avs button{font-size:40px;border:0;border-radius:18px;background:rgba(255,255,255,.25);padding:8px 0;cursor:pointer}
+.avs button.sel{background:#fff;transform:scale(1.08);box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.btn{font:inherit;font-weight:800;font-size:26px;border:0;border-radius:40px;padding:12px 40px;background:var(--sun);color:var(--ink);box-shadow:0 6px 0 #c99400;cursor:pointer;margin-top:10px;text-shadow:none}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c99400}
+.btn:disabled{opacity:.5}
+.big{font-size:90px;line-height:1.1}
+.wob{animation:wob 1.6s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(8deg) scale(1.05)}}
+#play{padding:12px;justify-content:stretch;position:relative}
+.path{width:100%;display:flex;align-items:center;gap:4px;margin:2px 0 10px}
+.path i{flex:1;height:12px;border-radius:6px;background:rgba(255,255,255,.35)}
+.path i.on{background:var(--sun)}
+.path b{font-size:26px}
+.ask{font-weight:800;font-size:20px;margin-bottom:10px}
+.grid{flex:1;width:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px}
+.grid.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-10px)}50%{transform:translateX(10px)}80%{transform:translateX(-5px)}}
+.a{border:0;border-radius:24px;color:var(--ink);background:#fff;font:inherit;font-weight:800;font-size:clamp(24px,8vw,42px);line-height:1.05;padding:10px;
+  box-shadow:0 8px 0 rgba(0,0,0,.22),inset 0 -8px 0 var(--me);cursor:pointer;word-break:break-word;text-shadow:none}
+.a:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.22),inset 0 -8px 0 var(--me)}
+.a.x{background:rgba(255,255,255,.3);color:rgba(255,255,255,.7);box-shadow:none;text-decoration:line-through}
+.grid.lock .a{opacity:.55}
+.flash{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:#2ecc71;border-radius:0;z-index:3}
+.flash.on{display:flex}
+.flash .big{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+.flash .w{font-size:56px;font-weight:800;line-height:1;animation:pop .5s .1s both cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
+.pill{display:inline-block;background:#fff;color:var(--ink);font-weight:800;border-radius:20px;padding:2px 16px;font-size:24px;margin-top:8px;text-shadow:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><span id="meAv">🎮</span><span class="me" id="meName">UMKA</span><span class="sc" id="meSteps">🏁 0</span></div>
+
+<section class="scr on" id="s-join">
+  <h1>Как тебя зовут?</h1>
+  <input id="name" maxlength="12" placeholder="Имя" autocomplete="off">
+  <p>Выбери героя:</p>
+  <div class="avs" id="avs"></div>
+  <button class="btn" id="joinBtn">Играть! 🚀</button>
+  <p id="joinMsg" style="font-size:16px;opacity:.9"></p>
+</section>
+
+<section class="scr" id="s-wait">
+  <div class="big wob" id="waitAv">🐻</div>
+  <h1 id="waitTitle">Ты в игре!</h1>
+  <p id="waitText">Ждём друзей…</p>
+  <button class="btn" id="startBtn" style="display:none">▶ Старт!</button>
+</section>
+
+<section class="scr" id="play">
+  <div class="path" id="path"></div>
+  <div class="ask">Что на картинке на твоей дорожке? 👀📺</div>
+  <div class="grid" id="grid"></div>
+  <div class="flash" id="flash"><div class="big">✅</div><div class="w" id="flashW"></div><p>Прыжок! 🦘</p></div>
+</section>
+
+<section class="scr" id="s-final">
+  <div class="big wob" id="finIcon">🏆</div>
+  <h1 id="finTitle">1 место!</h1>
+  <p id="finText"></p>
+  <button class="btn" id="againBtn" style="display:none">🔁 Ещё гонку</button>
+</section>
+
+<script src="../lib/peerjs.min.js"></script>
+<script>
+(function(){
+var AVS=['🐻','🐱','🐶','🦊','🐸','🐼','🐯','🐰'];
+var $=function(id){return document.getElementById(id)};
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+var code=(location.search.match(/[?&]c=([A-Za-z]{4})/)||[])[1];
+code=code?code.toUpperCase():'';
+var pid=store('umka_pid');if(!pid){pid=Math.random().toString(36).slice(2)+Date.now().toString(36);store('umka_pid',pid)}
+var av=store('umka_av')||AVS[Math.floor(Math.random()*AVS.length)];
+$('name').value=store('umka_name')||'';
+var peer=null,conn=null,joined=false,qn=0,lockT=null,locked=false,steps=8;
+
+function show(id){['s-join','s-wait','play','s-final'].forEach(function(s){$(s).classList.toggle('on',s===id)})}
+function drawAvs(){$('avs').innerHTML=AVS.map(function(a){return '<button type="button" class="'+(a===av?'sel':'')+'">'+a+'</button>'}).join('')}
+$('avs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;av=b.textContent;drawAvs();buzz(15)});
+drawAvs();
+if(!code){$('joinMsg').textContent='Нет кода игры. Отсканируй QR-код на экране телевизора.';$('joinBtn').disabled=true}
+
+// sound + voice
+var ac=null;
+function tone(f,d,w,type){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  var t=ac.currentTime+(w||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+function speak(w){try{var s=window.speechSynthesis;if(!s)return;s.cancel();var u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=.85;
+  var v=s.getVoices().filter(function(x){return /^en/i.test(x.lang)});if(v.length)u.voice=v[0];s.speak(u)}catch(e){}}
+
+function sendM(m){if(conn&&conn.open)try{conn.send(m)}catch(e){}}
+function connect(){
+  $('joinMsg').textContent='Подключаемся к телевизору…';
+  if(!peer||peer.destroyed){
+    var sm=location.search.match(/[?&]srv=([\w.\-]+):(\d+)/);peer=new Peer(sm?{debug:0,host:sm[1],port:+sm[2],path:'/',secure:false}:{debug:0});
+    peer.on('open',dial);
+    peer.on('error',function(err){
+      if(err.type==='peer-unavailable'){$('joinMsg').textContent='Игра с кодом '+code+' не найдена. Проверь, что на ТВ открыт экран с QR-кодом.';$('joinBtn').disabled=false;return}
+      $('joinMsg').textContent='Ошибка связи ('+err.type+'). Попробуй ещё раз.';$('joinBtn').disabled=false});
+    peer.on('disconnected',function(){setTimeout(function(){if(!peer.destroyed)peer.reconnect()},1500)});
+  } else dial();
+}
+function dial(){
+  conn=peer.connect('umka-race-'+code,{reliable:true});
+  conn.on('open',function(){sendM({t:'join',pid:pid,name:$('name').value.trim()||'Player',av:av})});
+  conn.on('data',onMsg);
+  conn.on('close',function(){if(joined){$('waitTitle').textContent='Связь потеряна…';$('waitText').textContent='Переподключаемся';show('s-wait');setTimeout(connect,1500)}});
+}
+$('joinBtn').addEventListener('click',function(){
+  var n=$('name').value.trim();if(!n){$('name').focus();$('joinMsg').textContent='Напиши своё имя 🙂';return}
+  store('umka_name',n);store('umka_av',av);tone(660,.15);
+  try{if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){} // unlock voice on iPhone
+  $('joinBtn').disabled=true;connect();
+});
+
+function drawPath(n,of){steps=of;var h='';for(var i=0;i<of;i++)h+='<i class="'+(i<n?'on':'')+'"></i>';$('path').innerHTML=h+'<b>🏁</b>';$('meSteps').textContent='🏁 '+n+'/'+of}
+function onMsg(m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='full'){$('joinMsg').textContent=m.playing?'Гонка уже идёт. Подожди следующую!':'Уже 4 игрока. Мест нет 😔';$('joinBtn').disabled=false;try{conn.close()}catch(e){}return}
+  if(m.t==='welcome'){joined=true;document.documentElement.style.setProperty('--me',m.color);
+    document.querySelector('.bar').style.background=m.color;$('meAv').textContent=m.av;$('meName').textContent=m.name;$('waitAv').textContent=m.av;
+    $('waitTitle').textContent='Ты в игре!';$('waitText').textContent=m.state==='lobby'?'Ждём друзей…':'Смотри на экран!';
+    show('s-wait');tone(523,.12);tone(784,.2,.1);buzz(40)}
+  if(m.t==='lobby'){$('meSteps').textContent='🏁 0';$('waitTitle').textContent='Ты в игре!';$('waitText').textContent=m.n>1?('Игроков: '+m.n+'. Можно стартовать!'):'Ждём друзей… (можно играть и одному)';$('startBtn').style.display='inline-block';show('s-wait')}
+  if(m.t==='ready'){$('startBtn').style.display='none';$('waitTitle').textContent='На старт!';$('waitText').textContent='Смотри на телевизор 📺';show('s-wait')}
+  if(m.t==='q')question(m);
+  if(m.t==='ok')good(m);
+  if(m.t==='bad')bad(m);
+  if(m.t==='done')done(m);
+  if(m.t==='final')fin(m);
+}
+function setLock(ms){clearTimeout(lockT);locked=ms>0;$('grid').className='grid'+(locked?' lock':'');
+  if(locked)lockT=setTimeout(function(){locked=false;$('grid').className='grid'},ms)}
+function question(m){
+  qn=m.n;drawPath(m.n-1,m.of);$('flash').className='flash';
+  var g=$('grid');g.innerHTML='';
+  m.opts.forEach(function(w,i){var b=document.createElement('button');b.className='a'+(m.bad.indexOf(i)>=0?' x':'');b.setAttribute('data-i',i);b.textContent=String(w);g.appendChild(b)});
+  setLock(m.lock||0);show('play');buzz(30);
+}
+$('grid').addEventListener('click',function(e){var b=e.target.closest('.a');if(!b||locked||b.className.indexOf(' x')>=0||$('flash').className!=='flash')return;
+  sendM({t:'ans',n:qn,i:+b.getAttribute('data-i')});tone(500,.08);buzz(20);setLock(1500)});
+function good(m){
+  setLock(0);$('flashW').textContent=m.word;$('flash').className='flash on';drawPath(m.n,m.of);
+  tone(523,.12);tone(659,.12,.1);tone(784,.25,.2);buzz(60);setTimeout(function(){speak(m.word)},250);
+}
+function bad(m){
+  var b=$('grid').children[m.i];if(b)b.className='a x';
+  var g=$('grid');g.className='grid';void g.offsetWidth;g.className='grid shake lock';setLock(m.lock);g.className='grid shake lock';
+  tone(220,.3,0,'sawtooth');buzz([80,60,80]);
+}
+function done(m){
+  drawPath(steps,steps);
+  $('finIcon').textContent=m.place===1?'🏆':m.place===2?'🥈':m.place===3?'🥉':'⭐';
+  $('finTitle').textContent='Финиш! '+m.place+' место!';$('finText').textContent='Слов угадано: '+m.right+'. Смотри на экран 📺';
+  $('againBtn').style.display='none';show('s-final');tone(784,.15);tone(988,.15,.12);tone(1175,.3,.24);buzz([60,40,60,40,120]);
+}
+function fin(m){
+  $('finIcon').textContent=m.rank===1?'🏆':m.rank===2?'🥈':m.rank===3?'🥉':'⭐';
+  $('finTitle').textContent=m.rank+' место!';$('finText').textContent='Слов угадано: '+m.right+'. Great job!';
+  $('againBtn').style.display='inline-block';show('s-final');buzz([60,40,120]);
+}
+$('startBtn').addEventListener('click',function(){sendM({t:'start'});tone(784,.15)});
+$('againBtn').addEventListener('click',function(){sendM({t:'again'});tone(784,.15)});
+})();
+</script>
+</body>
+</html>
