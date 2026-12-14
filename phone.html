@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1b8cff">
+<title>UMKA · Пульт</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#1b8cff;--deep:#0a4fd6;--sun:#ffd23f;--pink:#ff4f8b;--ink:#13213d;--me:#1fb7ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:linear-gradient(170deg,#3aa6ff,var(--sky) 45%,var(--deep));color:#fff;font-family:"Baloo 2","Trebuchet MS",Arial,sans-serif;font-size:18px;
+  display:flex;flex-direction:column;min-height:100%;user-select:none;-webkit-user-select:none;overflow:hidden}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 16px;font-weight:800;font-size:20px;background:rgba(0,0,0,.12)}
+.bar .me{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bar .sc{background:rgba(255,255,255,.2);border-radius:20px;padding:0 12px}
+.scr{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}
+.scr.on{display:flex}
+h1{font-size:34px;line-height:1.05;margin:0 0 12px}
+p{margin:6px 0;font-size:20px}
+input{font:inherit;font-size:24px;font-weight:800;text-align:center;width:100%;max-width:320px;border:0;border-radius:18px;padding:12px;color:var(--ink)}
+input:focus{outline:4px solid var(--sun)}
+.avs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0;width:100%;max-width:340px}
+.avs button{font-size:40px;border:0;border-radius:18px;background:rgba(255,255,255,.2);padding:8px 0;cursor:pointer}
+.avs button.sel{background:#fff;transform:scale(1.08);box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.btn{font:inherit;font-weight:800;font-size:26px;border:0;border-radius:40px;padding:12px 40px;background:var(--sun);color:var(--ink);box-shadow:0 6px 0 #c99400;cursor:pointer;margin-top:10px}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c99400}
+.btn:disabled{opacity:.5}
+.big{font-size:90px;line-height:1.1}
+.wob{animation:wob 1.6s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(8deg) scale(1.05)}}
+#ans{padding:12px;justify-content:stretch}
+.grid{flex:1;width:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px}
+.a{border:0;border-radius:24px;color:#fff;font:inherit;font-weight:800;font-size:clamp(22px,7vw,40px);line-height:1.05;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  box-shadow:0 8px 0 rgba(0,0,0,.22);cursor:pointer;word-break:break-word}
+.a span{font-size:24px;opacity:.85}
+.a:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.22)}
+.qline{width:100%;display:flex;justify-content:space-between;font-weight:800;margin-bottom:10px}
+.tbar{height:10px;background:rgba(255,255,255,.25);border-radius:6px;overflow:hidden;width:100%;margin-bottom:12px}
+.tbar div{height:100%;background:var(--sun);transform-origin:left}
+.res.ok{background:#2ecc71}.res.bad{background:#ff4f5e}
+.pill{display:inline-block;background:#fff;color:var(--ink);font-weight:800;border-radius:20px;padding:2px 16px;font-size:24px;margin-top:8px}
+.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><span id="meAv">🎮</span><span class="me" id="meName">UMKA</span><span class="sc" id="meScore">0</span></div>
+
+<section class="scr on" id="s-join">
+  <h1>Как тебя зовут?</h1>
+  <input id="name" maxlength="12" placeholder="Имя" autocomplete="off">
+  <p>Выбери героя:</p>
+  <div class="avs" id="avs"></div>
+  <button class="btn" id="joinBtn">Играть! 🚀</button>
+  <p id="joinMsg" style="font-size:16px;opacity:.85"></p>
+</section>
+
+<section class="scr" id="s-wait">
+  <div class="big wob" id="waitAv">🐻</div>
+  <h1 id="waitTitle">Ты в игре!</h1>
+  <p id="waitText">Ждём друзей…</p>
+  <button class="btn" id="startBtn" style="display:none">▶ Начать</button>
+</section>
+
+<section class="scr" id="ans">
+  <div class="qline"><span id="qn">1/10</span><span>Что на экране? 👀</span></div>
+  <div class="tbar"><div id="tb"></div></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="scr res" id="s-res">
+  <div class="big pop" id="resIcon">✅</div>
+  <h1 id="resTitle">Right!</h1>
+  <p id="resText"></p>
+  <div class="pill" id="resPill"></div>
+</section>
+
+<section class="scr" id="s-final">
+  <div class="big pop" id="finIcon">🏆</div>
+  <h1 id="finTitle">1 место!</h1>
+  <p id="finText"></p>
+  <button class="btn" id="againBtn">🔁 Ещё раз</button>
+</section>
+
+<script src="lib/peerjs.min.js"></script>
+<script>
+(function(){
+var COLORS=['#ff4f5e','#1fb7ff','#ffb020','#2ecc71'],SHAPES=['▲','◆','●','■'];
+var AVS=['🐻','🐱','🐶','🦊','🐸','🐼','🐯','🐰'];
+var $=function(id){return document.getElementById(id)};
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+var code=(location.search.match(/[?&]c=([A-Za-z]{4})/)||[])[1];
+code=code?code.toUpperCase():'';
+var pid=store('umka_pid');if(!pid){pid=Math.random().toString(36).slice(2)+Date.now().toString(36);store('umka_pid',pid)}
+var av=store('umka_av')||AVS[Math.floor(Math.random()*AVS.length)];
+$('name').value=store('umka_name')||'';
+var peer=null,conn=null,joined=false,qn=0,answered=false,tTimer=null;
+
+function show(id){['s-join','s-wait','ans','s-res','s-final'].forEach(function(s){$(s).classList.toggle('on',s===id)})}
+function drawAvs(){$('avs').innerHTML=AVS.map(function(a){return '<button type="button" class="'+(a===av?'sel':'')+'">'+a+'</button>'}).join('')}
+$('avs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;av=b.textContent;drawAvs();buzz(15)});
+drawAvs();
+if(!code){$('joinMsg').textContent='Нет кода игры. Отсканируй QR-код на экране телевизора.';$('joinBtn').disabled=true}
+
+// sound
+var ac=null;
+function tone(f,d,w){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  var t=ac.currentTime+(w||0),o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+
+function sendM(m){if(conn&&conn.open)try{conn.send(m)}catch(e){}}
+function connect(){
+  $('joinMsg').textContent='Подключаемся к телевизору…';
+  if(!peer||peer.destroyed){
+    var sm=location.search.match(/[?&]srv=([\w.\-]+):(\d+)/);peer=new Peer(sm?{debug:0,host:sm[1],port:+sm[2],path:'/',secure:false}:{debug:0});
+    peer.on('open',dial);
+    peer.on('error',function(err){
+      if(err.type==='peer-unavailable'){$('joinMsg').textContent='Игра с кодом '+code+' не найдена. Проверь, что на ТВ открыт экран с QR-кодом.';$('joinBtn').disabled=false;return}
+      $('joinMsg').textContent='Ошибка связи ('+err.type+'). Попробуй ещё раз.';$('joinBtn').disabled=false});
+    peer.on('disconnected',function(){setTimeout(function(){if(!peer.destroyed)peer.reconnect()},1500)});
+  } else dial();
+}
+function dial(){
+  conn=peer.connect('umka-quiz-'+code,{reliable:true});
+  conn.on('open',function(){sendM({t:'join',pid:pid,name:$('name').value.trim()||'Player',av:av})});
+  conn.on('data',onMsg);
+  conn.on('close',function(){if(joined){$('waitTitle').textContent='Связь потеряна…';$('waitText').textContent='Переподключаемся';show('s-wait');setTimeout(connect,1500)}});
+}
+$('joinBtn').addEventListener('click',function(){
+  var n=$('name').value.trim();if(!n){$('name').focus();$('joinMsg').textContent='Напиши своё имя 🙂';return}
+  store('umka_name',n);store('umka_av',av);tone(660,.15);
+  $('joinBtn').disabled=true;connect();
+});
+
+function onMsg(m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='full'){$('joinMsg').textContent=m.playing?'Игра уже идёт. Подожди следующий раунд!':'Уже 4 игрока. Мест нет 😔';$('joinBtn').disabled=false;try{conn.close()}catch(e){}return}
+  if(m.t==='welcome'){joined=true;document.documentElement.style.setProperty('--me',m.color);
+    document.querySelector('.bar').style.background=m.color;$('meAv').textContent=m.av;$('meName').textContent=m.name;$('waitAv').textContent=m.av;
+    $('waitTitle').textContent='Ты в игре!';$('waitText').textContent=m.state==='lobby'?'Ждём друзей…':'Смотри на экран!';
+    show('s-wait');tone(523,.12);tone(784,.2,.1);buzz(40)}
+  if(m.t==='lobby'){$('meScore').textContent='0';$('waitText').textContent=m.n>1?('Игроков: '+m.n+'. Можно начинать!'):'Ждём друзей… (можно играть и одному)';$('startBtn').style.display='inline-block';show('s-wait')}
+  if(m.t==='ready'){$('startBtn').style.display='none';$('waitTitle').textContent='Приготовься!';$('waitText').textContent='Смотри на телевизор 📺';show('s-wait')}
+  if(m.t==='q')question(m);
+  if(m.t==='got'){}
+  if(m.t==='result')result(m);
+  if(m.t==='final')fin(m);
+}
+function question(m){
+  qn=m.n;answered=false;$('qn').textContent='Вопрос '+m.n+'/'+m.of;
+  $('grid').innerHTML=m.opts.map(function(w,i){var b='<button class="a" data-i="'+i+'" style="background:'+COLORS[i]+'"><span>'+SHAPES[i]+'</span></button>';return b}).join('');
+  var bs=$('grid').children;for(var i=0;i<bs.length;i++)bs[i].appendChild(document.createTextNode(String(m.opts[i])));
+  var tb=$('tb');tb.style.transition='none';tb.style.transform='scaleX('+(m.left/10000)+')';void tb.offsetWidth;tb.style.transition='transform '+m.left+'ms linear';tb.style.transform='scaleX(0)';
+  show('ans');buzz(30);
+}
+$('grid').addEventListener('click',function(e){var b=e.target.closest('.a');if(!b||answered)return;answered=true;
+  sendM({t:'answer',n:qn,i:+b.getAttribute('data-i')});tone(500,.1);buzz(25);
+  $('waitAv').textContent=$('meAv').textContent;$('waitTitle').textContent='Ответ принят!';$('waitText').textContent='Смотри на экран 📺';show('s-wait')});
+function result(m){
+  var r=$('s-res');r.className='scr res on '+(m.ok?'ok':'bad');
+  ['s-join','s-wait','ans','s-final'].forEach(function(s){$(s).classList.remove('on')});
+  $('resIcon').textContent=m.ok?(m.fast?'⚡':'✅'):(m.none?'⏰':'❌');
+  $('resIcon').className='big pop';
+  $('resTitle').textContent=m.ok?(m.fast?'Fastest!':'Right!'):(m.none?'Time is up!':'Oops!');
+  $('resText').textContent='It is "'+m.word+'"';
+  $('resPill').textContent=(m.ok?'+'+m.gain+' · ':'')+'место '+m.rank;
+  $('meScore').textContent=m.score;
+  if(m.ok){tone(523,.12);tone(659,.12,.1);tone(784,.25,.2);buzz(60)}else{tone(220,.3);buzz([80,60,80])}
+}
+function fin(m){
+  $('finIcon').textContent=m.rank===1?'🏆':m.rank===2?'🥈':m.rank===3?'🥉':'⭐';
+  $('finTitle').textContent=m.rank+' место!';$('finText').textContent='Очки: '+m.score+'. Great job!';
+  $('meScore').textContent=m.score;show('s-final');buzz([60,40,60,40,120]);
+}
+$('startBtn').addEventListener('click',function(){sendM({t:'start'});tone(784,.15)});
+$('againBtn').addEventListener('click',function(){sendM({t:'again'});tone(784,.15)});
+})();
+</script>
+</body>
+</html>
