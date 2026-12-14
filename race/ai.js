@@ -1,1 +1,1 @@
-window.UMKA_AI_URL=''; // address of the cartoon helper (Cloudflare Worker); empty = AI style hidden
+window.UMKA_AI_URL='https://umka-cartoon.vartankazaryan2013.workers.dev/'; // cartoon helper (Cloudflare Worker, code in tools/cartoon-worker.js); empty = AI style hidden
